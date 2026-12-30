@@ -300,6 +300,9 @@ export class JetRaceEngine implements GameModeEngine {
       action1: jet.lockTargetId !== null && jet.lockProgress > 0.25,
       action2: jet.lockTargetId !== null && jet.lockProgress >= 0.99 && jet.ammo > 0,
       action3: incomingMissile && jet.rollCooldown <= 0,
+      action4: false,
+      action5: false,
+      action6: false,
       boost: Math.abs(diff) < 0.16 && jet.boostMeter > 45,
     };
   }

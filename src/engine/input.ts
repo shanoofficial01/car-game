@@ -81,6 +81,9 @@ export class InputManager {
       action1: this.touch.action1 || k.has('KeyJ') || k.has('KeyZ'),
       action2: this.touch.action2 || k.has('KeyK') || k.has('KeyX') || k.has('ShiftLeft') || k.has('ShiftRight') || k.has('KeyE'),
       action3: this.touch.action3 || k.has('KeyL') || k.has('KeyC'),
+      action4: this.touch.action4 || k.has('KeyU') || k.has('KeyQ') || k.has('KeyV'),
+      action5: this.touch.action5 || k.has('KeyI') || k.has('KeyR') || k.has('KeyB'),
+      action6: this.touch.action6 || k.has('KeyO') || k.has('KeyF'),
       boost: this.touch.boost || k.has('Space'),
     };
   }

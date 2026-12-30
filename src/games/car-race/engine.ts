@@ -244,6 +244,9 @@ export class CarRaceEngine implements GameModeEngine {
       action1: false,
       action2: Math.abs(diff) > 0.42 && car.speed > 260,
       action3: false,
+      action4: false,
+      action5: false,
+      action6: false,
       boost: isStraight && car.boostMeter >= 55,
     };
   }

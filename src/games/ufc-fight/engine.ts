@@ -27,8 +27,12 @@ interface FighterState extends FighterRenderState {
   prevBlockHeld: boolean;
   prevLightHeld: boolean;
   prevHeavyHeld: boolean;
+  prevKickHeld: boolean;
+  prevDoubleHeld: boolean;
+  prevDiveHeld: boolean;
   prevDodgeHeld: boolean;
   dodgeDir: number;
+  diveDir: number;
   roundDamage: number;
   totalParries: number;
 }
@@ -59,7 +63,6 @@ export class UfcFightEngine implements GameModeEngine {
   private interpolator = new SnapshotInterpolator<FightSnapshot>();
   private pendingEvents: GameEvent[] = [];
 
-  private isHost = true;
   private localPlayerId = '';
   private round = 1;
   private totalRounds = 3;
@@ -114,8 +117,12 @@ export class UfcFightEngine implements GameModeEngine {
       prevBlockHeld: false,
       prevLightHeld: false,
       prevHeavyHeld: false,
+      prevKickHeld: false,
+      prevDoubleHeld: false,
+      prevDiveHeld: false,
       prevDodgeHeld: false,
       dodgeDir: 0,
+      diveDir: 0,
       roundDamage: 0,
       totalParries: 0,
     };
@@ -123,7 +130,6 @@ export class UfcFightEngine implements GameModeEngine {
 
   public init(config: ModeInitConfig): void {
     this.arena = getFightArena(config.trackId);
-    this.isHost = config.isHost;
     this.localPlayerId = config.localPlayerId;
     this.totalRounds = config.settings.rounds === 1 ? 1 : 3;
     this.round = 1;
@@ -169,7 +175,7 @@ export class UfcFightEngine implements GameModeEngine {
       p1Sel === p2Sel
     );
 
-    this.camera.snapTo(0, 10, 0.92);
+    this.camera.snapTo(0, 10, 0.96);
   }
 
   public setInput(playerId: string, input: ControlInput): void {
@@ -199,7 +205,7 @@ export class UfcFightEngine implements GameModeEngine {
 
     this.aiDecisionTimer -= dt;
     if (this.aiDecisionTimer <= 0) {
-      this.aiDecisionTimer = 0.25 + Math.random() * 0.35;
+      this.aiDecisionTimer = 0.24 + Math.random() * 0.32;
       if (spec.id === 'tyson') {
         this.aiDesiredMove = dist > spec.reach - 16 ? toOpp : 0;
       } else {
@@ -210,23 +216,33 @@ export class UfcFightEngine implements GameModeEngine {
     if (this.aiDesiredMove < 0) inp.left = true;
     if (this.aiDesiredMove > 0) inp.right = true;
 
-    // Defend against incoming heavy swings
-    if (opp.action === 'heavy_startup' && dist < spec.reach + 30) {
-      if (Math.random() < 0.48) inp.action3 = true;
-      else if (Math.random() < 0.3) {
+    // Defend or slip against telegraphed strikes
+    if ((opp.action === 'heavy_startup' || opp.action === 'kick_startup') && dist < spec.reach + 44) {
+      if (Math.random() < 0.45) inp.action3 = true;
+      else if (Math.random() < 0.25) {
         inp.boost = true;
         inp.left = toOpp > 0;
         inp.right = toOpp < 0;
       }
     }
 
-    if (dist <= spec.reach + 10 && bot.stamina > 24) {
+    if (bot.stamina > 28) {
       if (opp.action === 'stun' || opp.action === 'exhausted') {
-        inp.action2 = true;
-      } else if (Math.random() < (spec.id === 'ali' ? 0.065 : 0.04)) {
-        inp.action1 = true;
-      } else if (Math.random() < (spec.id === 'tyson' ? 0.036 : 0.02)) {
-        inp.action2 = true;
+        if (dist <= spec.reach + 8 && Math.random() < 0.45) inp.action5 = true;
+        else if (dist <= spec.reach + 36) inp.action4 = true;
+      } else if (dist > spec.reach + 28 && dist < 210 && Math.random() < 0.012) {
+        // Mix in forward flying dive lunge to close distance
+        inp.action6 = true;
+        inp.left = toOpp < 0;
+        inp.right = toOpp > 0;
+      } else if (dist <= spec.reach + 36 && dist > spec.reach + 4 && Math.random() < 0.025) {
+        inp.action4 = true; // roundhouse kick at mid-long range
+      } else if (dist <= spec.reach + 10) {
+        const r = Math.random();
+        if (r < (spec.id === 'ali' ? 0.055 : 0.032)) inp.action1 = true;
+        else if (r < 0.068) inp.action5 = true; // double punch 1-2
+        else if (r < (spec.id === 'tyson' ? 0.098 : 0.084)) inp.action2 = true;
+        else if (r < 0.112) inp.action4 = true;
       }
     }
     return inp;
@@ -242,7 +258,6 @@ export class UfcFightEngine implements GameModeEngine {
   private updateFighter(f: FighterState, opp: FighterState, input: ControlInput, dt: number): void {
     const spec = getFighterSpec(f.selectionId);
 
-    // Smooth yellow damage drain trail
     if (f.displayHp > f.hp) {
       f.displayHp = Math.max(f.hp, f.displayHp - dt * 36);
     }
@@ -265,18 +280,23 @@ export class UfcFightEngine implements GameModeEngine {
     const blockJustPressed = input.action3 && !f.prevBlockHeld;
     const lightJustPressed = input.action1 && !f.prevLightHeld;
     const heavyJustPressed = input.action2 && !f.prevHeavyHeld;
+    const kickJustPressed = input.action4 && !f.prevKickHeld;
+    const doubleJustPressed = input.action5 && !f.prevDoubleHeld;
+    const diveJustPressed = input.action6 && !f.prevDiveHeld;
     const dodgeJustPressed = (input.boost || input.down) && !f.prevDodgeHeld;
 
     f.prevBlockHeld = input.action3;
     f.prevLightHeld = input.action1;
     f.prevHeavyHeld = input.action2;
+    f.prevKickHeld = input.action4;
+    f.prevDoubleHeld = input.action5;
+    f.prevDiveHeld = input.action6;
     f.prevDodgeHeld = input.boost || input.down;
 
     if (blockJustPressed) {
       f.blockPressedTime = this.timeSec;
     }
 
-    // Stamina regen
     const regenRate = f.action === 'block' ? 5 : f.action === 'exhausted' ? 30 : 20;
     f.stamina = Math.min(100, f.stamina + regenRate * dt);
 
@@ -284,22 +304,70 @@ export class UfcFightEngine implements GameModeEngine {
       f.actionTimer -= dt;
       if (f.action === 'dodge') {
         f.x += f.dodgeDir * spec.dodgeSpeed * dt;
+      } else if (f.action === 'dive_active') {
+        const isForwardDive = f.diveDir === f.facing;
+        const diveSpeed = isForwardDive ? 560 : 520;
+        f.x += f.diveDir * diveSpeed * dt;
+        if (isForwardDive) {
+          this.checkDiveContact(f, opp);
+        }
       }
-      if (f.action === 'light_active' || f.action === 'heavy_active') {
-        this.checkStrikeHit(f, opp, f.action === 'heavy_active');
+
+      if (f.action === 'light_active') {
+        this.checkStrikeHit(f, opp, 'light');
+      } else if (f.action === 'heavy_active') {
+        this.checkStrikeHit(f, opp, 'heavy');
+      } else if (f.action === 'kick_active') {
+        this.checkStrikeHit(f, opp, 'kick');
+      } else if (f.action === 'double_hit1') {
+        this.checkStrikeHit(f, opp, 'double1');
+      } else if (f.action === 'double_hit2') {
+        this.checkStrikeHit(f, opp, 'double2');
       }
+
       if (f.actionTimer <= 0) {
         if (f.action === 'light_startup') this.startAction(f, 'light_active', spec.lightActive);
         else if (f.action === 'light_active') this.startAction(f, 'light_recovery', spec.lightRecovery);
         else if (f.action === 'heavy_startup') this.startAction(f, 'heavy_active', spec.heavyActive);
         else if (f.action === 'heavy_active') this.startAction(f, 'heavy_recovery', spec.heavyRecovery);
-        else f.action = 'idle';
+        else if (f.action === 'kick_startup') this.startAction(f, 'kick_active', 0.12);
+        else if (f.action === 'kick_active') this.startAction(f, 'kick_recovery', 0.22);
+        else if (f.action === 'double_startup') {
+          f.x = Math.max(-ARENA_BOUND, Math.min(ARENA_BOUND, f.x + f.facing * 12));
+          this.startAction(f, 'double_hit1', 0.08);
+        } else if (f.action === 'double_hit1') {
+          this.startAction(f, 'double_mid', 0.06);
+        } else if (f.action === 'double_mid') {
+          f.x = Math.max(-ARENA_BOUND, Math.min(ARENA_BOUND, f.x + f.facing * 16));
+          this.pendingEvents.push({ type: 'sfx', sfx: 'whoosh_heavy' });
+          this.startAction(f, 'double_hit2', 0.1); // resets hasHitThisSwing cleanly!
+        } else if (f.action === 'double_hit2') {
+          this.startAction(f, 'double_recovery', 0.2);
+        } else if (f.action === 'dive_startup') {
+          this.startAction(f, 'dive_active', 0.26);
+        } else if (f.action === 'dive_active') {
+          this.startAction(f, 'dive_recovery', 0.22);
+        } else {
+          f.action = 'idle';
+        }
       }
       f.x = Math.max(-ARENA_BOUND, Math.min(ARENA_BOUND, f.x));
       return;
     }
 
-    // Free state: initiate dodge, attacks, block, or footwork
+    // Initiate moves from free state
+    if (diveJustPressed && f.stamina >= 22) {
+      f.stamina -= 22;
+      const moveAxis = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      f.diveDir = moveAxis !== 0 ? moveAxis : f.facing;
+      const isBackDive = f.diveDir !== f.facing;
+      f.iFrameTimer = isBackDive ? 0.3 : 0.22;
+      if (isBackDive) f.counterTimer = 0.55;
+      this.startAction(f, 'dive_startup', 0.08);
+      this.pendingEvents.push({ type: 'sfx', sfx: 'whoosh_heavy' });
+      return;
+    }
+
     if (dodgeJustPressed && f.stamina >= 16) {
       f.stamina -= 16;
       const moveAxis = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -308,6 +376,20 @@ export class UfcFightEngine implements GameModeEngine {
       f.counterTimer = 0.58;
       this.startAction(f, 'dodge', 0.24);
       this.pendingEvents.push({ type: 'sfx', sfx: 'whoosh_light' });
+      return;
+    }
+
+    if (doubleJustPressed && f.stamina >= 24) {
+      f.stamina -= 24;
+      this.startAction(f, 'double_startup', 0.08);
+      this.pendingEvents.push({ type: 'sfx', sfx: 'whoosh_light' });
+      return;
+    }
+
+    if (kickJustPressed && f.stamina >= 20) {
+      f.stamina -= 20;
+      this.startAction(f, 'kick_startup', 0.14);
+      this.pendingEvents.push({ type: 'sfx', sfx: 'whoosh_heavy' });
       return;
     }
 
@@ -344,19 +426,73 @@ export class UfcFightEngine implements GameModeEngine {
     f.x = Math.max(-ARENA_BOUND, Math.min(ARENA_BOUND, f.x));
   }
 
-  private checkStrikeHit(attacker: FighterState, defender: FighterState, isHeavy: boolean): void {
+  private checkDiveContact(attacker: FighterState, defender: FighterState): void {
+    if (attacker.hasHitThisSwing) return;
+    if (defender.action === 'knockdown' || defender.action === 'ko' || defender.iFrameTimer > 0) return;
+    const dist = Math.abs(defender.x - attacker.x);
+    if (dist > 94) return;
+    this.applyHit(attacker, defender, 16, true, 'FLYING DIVE!', 58, 22);
+  }
+
+  private checkStrikeHit(
+    attacker: FighterState,
+    defender: FighterState,
+    kind: 'light' | 'heavy' | 'kick' | 'double1' | 'double2'
+  ): void {
     if (attacker.hasHitThisSwing) return;
     if (defender.action === 'knockdown' || defender.action === 'ko' || defender.iFrameTimer > 0) return;
 
     const atkSpec = getFighterSpec(attacker.selectionId);
     const dist = Math.abs(defender.x - attacker.x);
-    if (dist > atkSpec.reach + (isHeavy ? 12 : 4)) return;
+    const reachBonus = kind === 'kick' ? 36 : kind === 'heavy' || kind === 'double2' ? 12 : 4;
+    if (dist > atkSpec.reach + reachBonus) return;
 
-    // Must be facing defender
     if (Math.sign(defender.x - attacker.x) !== attacker.facing && dist > 16) return;
 
-    attacker.hasHitThisSwing = true;
+    let baseDmg = atkSpec.lightDmg;
+    let isHeavyFeel = false;
+    let push = 20;
+    let blockDrain = 6;
+    let label = '';
 
+    if (kind === 'heavy') {
+      baseDmg = atkSpec.heavyDmg;
+      isHeavyFeel = true;
+      push = 46;
+      blockDrain = 16;
+      label = atkSpec.id === 'tyson' ? 'UPPERCUT!' : 'CRACK!';
+    } else if (kind === 'kick') {
+      baseDmg = atkSpec.id === 'tyson' ? 18 : 19;
+      isHeavyFeel = true;
+      push = 54;
+      blockDrain = 22;
+      label = 'HEAD KICK!';
+    } else if (kind === 'double1') {
+      baseDmg = atkSpec.lightDmg;
+      push = 14;
+      blockDrain = 6;
+    } else if (kind === 'double2') {
+      baseDmg = Math.round(atkSpec.heavyDmg * 0.78);
+      isHeavyFeel = true;
+      push = 42;
+      blockDrain = 15;
+      label = '1-2 COMBO!';
+    }
+
+    this.applyHit(attacker, defender, baseDmg, isHeavyFeel, label, push, blockDrain);
+  }
+
+  private applyHit(
+    attacker: FighterState,
+    defender: FighterState,
+    baseDmg: number,
+    isHeavy: boolean,
+    label: string,
+    push: number,
+    blockDrain: number
+  ): void {
+    attacker.hasHitThisSwing = true;
+    const atkSpec = getFighterSpec(attacker.selectionId);
     const impactX = (attacker.x + defender.x) * 0.5;
     const impactY = 48;
 
@@ -371,8 +507,8 @@ export class UfcFightEngine implements GameModeEngine {
       attacker.action = 'stun';
       attacker.actionTimer = 0.48;
       attacker.actionDuration = 0.48;
-      this.particles.ring(impactX, impactY, '#ffb703', 14, 72, 0.3);
-      this.callouts.add('PARRY!', defender.x, -48, '#ffb703', 1.25);
+      this.particles.ring(impactX, impactY, '#fbbf24', 14, 72, 0.3);
+      this.callouts.add('PARRY!', defender.x, -48, '#fbbf24', 1.25);
       this.pendingEvents.push({ type: 'sfx', sfx: 'parry' });
       this.camera.triggerHitStop(0.06);
       this.camera.addShake(0.28);
@@ -381,45 +517,48 @@ export class UfcFightEngine implements GameModeEngine {
 
     // Standard Block mitigation
     if (defender.action === 'block') {
-      const baseDmg = isHeavy ? atkSpec.heavyDmg : atkSpec.lightDmg;
       const chip = baseDmg * 0.25;
       defender.hp = Math.max(1, defender.hp - chip);
-      defender.stamina = Math.max(0, defender.stamina - (isHeavy ? 16 : 6));
+      defender.stamina = Math.max(0, defender.stamina - blockDrain);
       defender.x = Math.max(-ARENA_BOUND, Math.min(ARENA_BOUND, defender.x + attacker.facing * (isHeavy ? 26 : 12)));
-      this.particles.burst(impactX, impactY, 6, '#00e5ff', 60, 180, 'spark', 3.5, 0.22);
+      this.particles.burst(impactX, impactY, 6, '#38bdf8', 60, 180, 'spark', 3.5, 0.22);
       this.pendingEvents.push({ type: 'sfx', sfx: 'impact_light' });
       if (defender.stamina <= 0) {
         defender.action = 'exhausted';
         defender.actionTimer = 1.15;
-        this.callouts.add('GUARD BREAK!', defender.x, -52, '#ff3b6b', 1.15);
+        this.callouts.add('GUARD BREAK!', defender.x, -52, '#ef4444', 1.15);
       }
       return;
     }
 
     // Clean Hit!
-    const isCounter = attacker.counterTimer > 0 || defender.action === 'light_startup' || defender.action === 'heavy_startup';
+    const isCounter =
+      attacker.counterTimer > 0 ||
+      defender.action === 'light_startup' ||
+      defender.action === 'heavy_startup' ||
+      defender.action === 'kick_startup';
     const mult = isCounter ? atkSpec.counterBonus : 1.0;
-    const damage = Math.round((isHeavy ? atkSpec.heavyDmg : atkSpec.lightDmg) * mult);
+    const damage = Math.round(baseDmg * mult);
     if (isCounter) attacker.counterTimer = 0;
 
     defender.hp = Math.max(0, defender.hp - damage);
     attacker.roundDamage += damage;
     defender.hitFlash = 1.0;
-    defender.x = Math.max(-ARENA_BOUND, Math.min(ARENA_BOUND, defender.x + attacker.facing * (isHeavy ? 46 : 20)));
+    defender.x = Math.max(-ARENA_BOUND, Math.min(ARENA_BOUND, defender.x + attacker.facing * push));
     defender.action = 'stun';
-    defender.actionTimer = isHeavy ? 0.34 : 0.18;
+    defender.actionTimer = isHeavy ? 0.34 : 0.16;
     defender.actionDuration = defender.actionTimer;
 
-    this.particles.burst(impactX, impactY, isHeavy ? 16 : 8, isCounter ? '#ffb703' : '#ff3b6b', 90, 290, 'spark', 4, 0.28);
+    this.particles.burst(impactX, impactY, isHeavy ? 16 : 8, isCounter ? '#fbbf24' : '#ef4444', 90, 290, 'spark', 4, 0.28);
     this.particles.burst(impactX, impactY - 12, isHeavy ? 10 : 4, '#e0f2fe', 60, 200, 'sweat', 3.2, 0.4);
     this.pendingEvents.push({ type: 'sfx', sfx: isHeavy ? 'impact_heavy' : 'impact_light' });
-    this.camera.addShake(isHeavy ? 0.44 : 0.18);
-    if (isHeavy || isCounter) this.camera.triggerHitStop(0.055);
+    this.camera.addShake(isHeavy ? 0.42 : 0.18);
+    if (isHeavy || isCounter) this.camera.triggerHitStop(0.05);
 
     if (isCounter) {
-      this.callouts.add(`COUNTER! -${damage}`, defender.x, -54, '#ffb703', 1.2);
-    } else if (isHeavy) {
-      this.callouts.add(`${atkSpec.id === 'tyson' ? 'UPPERCUT!' : 'CRACK!'} -${damage}`, defender.x, -48, '#ff3b6b', 1.1);
+      this.callouts.add(`COUNTER! -${damage}`, defender.x, -54, '#fbbf24', 1.2);
+    } else if (label) {
+      this.callouts.add(`${label} -${damage}`, defender.x, -48, '#f87171', 1.08);
     }
 
     if (defender.hp <= 0) {
@@ -445,7 +584,11 @@ export class UfcFightEngine implements GameModeEngine {
 
     if (isKo) {
       defender.action = 'ko';
-      this.endFightByKo(attacker, defender, defender.roundKnockdowns >= 2 ? 'KNOCKOUT (2ND KD IN ROUND)' : 'TKO (3 KNOCKDOWNS)');
+      this.endFightByKo(
+        attacker,
+        defender,
+        defender.roundKnockdowns >= 2 ? 'KNOCKOUT (2ND KD IN ROUND)' : 'TKO (3 KNOCKDOWNS)'
+      );
     }
   }
 
@@ -563,7 +706,6 @@ export class UfcFightEngine implements GameModeEngine {
 
     if (this.result) return;
 
-    // Handle active knockdown count & rise
     if (this.knockdownTarget) {
       this.knockdownTimer += dt;
       const nextCount = Math.min(6, Math.floor(this.knockdownTimer * 1.45) + 1);
@@ -585,7 +727,6 @@ export class UfcFightEngine implements GameModeEngine {
       return;
     }
 
-    // Between rounds transition
     if (this.roundBreakTimer > 0) {
       this.roundBreakTimer -= dt;
       if (this.roundBreakTimer <= 0) {
@@ -645,7 +786,6 @@ export class UfcFightEngine implements GameModeEngine {
     this.updateFighter(this.f1, this.f2, i1, dt);
     this.updateFighter(this.f2, this.f1, i2, dt);
 
-    // Push-box separation so fighters cannot overlap
     const gap = this.f2.x - this.f1.x;
     if (Math.abs(gap) < MIN_SEPARATION) {
       const push = (MIN_SEPARATION - Math.abs(gap)) * 0.5;
@@ -767,7 +907,6 @@ export class UfcFightEngine implements GameModeEngine {
     return this.result;
   }
 
-  // Test helpers
   public getFightersForTest(): [FighterState, FighterState] {
     return [this.f1, this.f2];
   }

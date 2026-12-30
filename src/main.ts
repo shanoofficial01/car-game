@@ -54,7 +54,7 @@ class TurboArcadeApp {
   private activeCanvas: HTMLCanvasElement | null = null;
   private touchControls: TouchControls | null = null;
   private touchEnabled = false;
-  private crtEnabled = true;
+  private crtEnabled = false;
 
   private matchTick = 0;
   private inputSeq = 0;

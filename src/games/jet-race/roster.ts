@@ -75,11 +75,11 @@ export const JET_ROSTER: JetSpec[] = [
 ];
 
 export const JET_LIVERIES = [
-  ['#00e5ff', '#1e293b'],
-  ['#ff3b6b', '#f8fafc'],
-  ['#ffb703', '#1f2937'],
-  ['#10f5a0', '#0f172a'],
-  ['#60a5fa', '#ffffff'],
+  ['#6b7785', '#d97706'], // Air Superiority Slate + Amber
+  ['#374151', '#b91c1c'], // Navy Aggressor Charcoal + Crimson
+  ['#4b5563', '#38bdf8'], // Stealth Titanium + Ice Blue
+  ['#cbd5e1', '#1e3a8a'], // Arctic Tactical + Navy
+  ['#5c6652', '#e5c158'], // Tactical Olive + Squadron Gold
 ];
 
 export function getJetSpec(id: string): JetSpec {

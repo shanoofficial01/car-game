@@ -21,34 +21,77 @@ export interface HomeViewState {
 
 function modeSvg(id: GameModeId): string {
   if (id === 'car-race') {
-    return `<svg viewBox="0 0 180 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <ellipse cx="92" cy="64" rx="64" ry="8" fill="rgba(0,0,0,0.45)"/>
-      <path d="M22 50 L36 32 L68 25 L118 25 L146 36 L160 44 L158 55 L22 55 Z" fill="#ff5d2a" stroke="#111827" stroke-width="3"/>
-      <path d="M58 29 L106 29 L126 39 L52 39 Z" fill="#0f172a"/>
-      <rect x="18" y="34" width="12" height="14" rx="2" fill="#111827"/>
-      <rect x="148" y="42" width="10" height="5" fill="#fff7b2"/>
-      <rect x="6" y="46" width="16" height="4" rx="2" fill="#00e5ff"/>
-      <circle cx="52" cy="56" r="11" fill="#0b0f18" stroke="#e2e8f0" stroke-width="3"/>
-      <circle cx="132" cy="56" r="11" fill="#0b0f18" stroke="#e2e8f0" stroke-width="3"/>
+    return `<svg viewBox="0 0 220 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="carPaint" x1="0" y1="20" x2="0" y2="68" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#e11d48"/>
+          <stop offset="45%" stop-color="#b91c1c"/>
+          <stop offset="100%" stop-color="#5c0b16"/>
+        </linearGradient>
+        <linearGradient id="carGlass" x1="65" y1="22" x2="145" y2="48" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#334155"/>
+          <stop offset="50%" stop-color="#0f172a"/>
+          <stop offset="100%" stop-color="#1e293b"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="110" cy="73" rx="84" ry="8" fill="rgba(0,0,0,0.62)"/>
+      <path d="M22 57 L34 38 L76 26 L128 24 L164 38 L194 46 L196 62 L18 62 Z" fill="url(#carPaint)" stroke="#0f172a" stroke-width="2"/>
+      <path d="M68 39 L84 28 L128 28 L152 40 Z" fill="url(#carGlass)"/>
+      <path d="M90 29 L82 39" stroke="rgba(255,255,255,0.35)" stroke-width="2.5"/>
+      <rect x="20" y="34" width="12" height="19" rx="2" fill="#111827"/>
+      <rect x="16" y="32" width="20" height="4" rx="1" fill="#b91c1c"/>
+      <rect x="184" y="47" width="11" height="5" rx="1" fill="#fef3c7"/>
+      <circle cx="58" cy="63" r="14" fill="#0d1117" stroke="#64748b" stroke-width="3"/>
+      <circle cx="58" cy="63" r="7" fill="#334155"/>
+      <circle cx="156" cy="63" r="14" fill="#0d1117" stroke="#64748b" stroke-width="3"/>
+      <circle cx="156" cy="63" r="7" fill="#334155"/>
+      <path d="M40 48 L178 48" stroke="rgba(255,255,255,0.2)" stroke-width="1.4"/>
     </svg>`;
   }
   if (id === 'jet-race') {
-    return `<svg viewBox="0 0 180 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <polygon points="18,40 46,35 46,45" fill="#00e5ff"/>
-      <polygon points="28,40 48,37 48,43" fill="#ffffff"/>
-      <polygon points="164,40 96,29 70,8 56,12 68,31 44,24 44,56 68,49 56,68 70,72 96,51" fill="#00e5ff" stroke="#090d16" stroke-width="2.5"/>
-      <ellipse cx="114" cy="40" rx="18" ry="6" fill="#0b1120"/>
-      <circle cx="142" cy="20" r="12" stroke="#ffb703" stroke-width="2" stroke-dasharray="4 3"/>
-      <circle cx="142" cy="20" r="3" fill="#ff3b6b"/>
+    return `<svg viewBox="0 0 220 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="jetBody" x1="40" y1="15" x2="190" y2="75" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#94a3b8"/>
+          <stop offset="50%" stop-color="#475569"/>
+          <stop offset="100%" stop-color="#1e293b"/>
+        </linearGradient>
+        <linearGradient id="canopyGold" x1="115" y1="36" x2="155" y2="50" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#fde68a"/>
+          <stop offset="55%" stop-color="#b45309"/>
+          <stop offset="100%" stop-color="#1e293b"/>
+        </linearGradient>
+        <linearGradient id="burner" x1="6" y1="45" x2="54" y2="45" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="rgba(56,189,248,0)"/>
+          <stop offset="65%" stop-color="#38bdf8"/>
+          <stop offset="100%" stop-color="#ffffff"/>
+        </linearGradient>
+      </defs>
+      <polygon points="8,45 56,39 56,51" fill="url(#burner)"/>
+      <polygon points="204,45 126,33 92,9 74,14 90,34 52,25 46,35 50,55 46,65 52,65 90,56 74,76 92,81 126,57" fill="url(#jetBody)" stroke="#0f172a" stroke-width="2"/>
+      <ellipse cx="136" cy="45" rx="22" ry="7" fill="url(#canopyGold)" stroke="#0f172a" stroke-width="1.4"/>
+      <line x1="88" y1="22" x2="88" y2="68" stroke="#d97706" stroke-width="3.5"/>
+      <circle cx="88" cy="14" r="2.2" fill="#ef4444"/>
+      <circle cx="88" cy="76" r="2.2" fill="#10b981"/>
     </svg>`;
   }
-  return `<svg viewBox="0 0 180 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <ellipse cx="90" cy="68" rx="66" ry="7" fill="rgba(0,0,0,0.45)"/>
-    <circle cx="62" cy="42" r="24" fill="#ff3b6b" stroke="#0a0e17" stroke-width="3"/>
-    <rect x="44" y="55" width="36" height="12" rx="4" fill="#111827"/>
-    <circle cx="118" cy="36" r="24" fill="#ffb703" stroke="#0a0e17" stroke-width="3"/>
-    <rect x="100" y="49" width="36" height="12" rx="4" fill="#f8fafc"/>
-    <path d="M84 22 L92 34 L82 40 L94 56" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  return `<svg viewBox="0 0 220 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="spot" cx="50%" cy="20%" r="70%">
+        <stop offset="0%" stop-color="rgba(255,240,200,0.45)"/>
+        <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+      </radialGradient>
+    </defs>
+    <rect x="0" y="0" width="220" height="90" fill="url(#spot)"/>
+    <ellipse cx="110" cy="80" rx="76" ry="7" fill="rgba(0,0,0,0.55)"/>
+    <path d="M58 76 L62 48 L88 48 L92 76" fill="#1e293b"/>
+    <path d="M54 30 C64 20 84 20 94 34 L90 50 L58 50 Z" fill="#7c4d30" stroke="#0f172a" stroke-width="1.5"/>
+    <circle cx="74" cy="20" r="10" fill="#7c4d30" stroke="#0f172a" stroke-width="1.4"/>
+    <circle cx="96" cy="34" r="10" fill="#b91c1c" stroke="#0f172a" stroke-width="1.5"/>
+    <path d="M128 76 L132 46 L158 46 L162 76" fill="#e2e8f0"/>
+    <path d="M126 28 C136 18 156 18 164 32 L160 48 L128 48 Z" fill="#996543" stroke="#0f172a" stroke-width="1.5"/>
+    <circle cx="144" cy="18" r="10" fill="#996543" stroke="#0f172a" stroke-width="1.4"/>
+    <circle cx="122" cy="30" r="10" fill="#1d4ed8" stroke="#0f172a" stroke-width="1.5"/>
   </svg>`;
 }
 
@@ -62,7 +105,7 @@ export function renderHomeView(container: HTMLElement, state: HomeViewState, cb:
           <div class="brand-badge">TA</div>
           <div class="brand-text-wrap">
             <h1>TURBO ARCADE</h1>
-            <p class="brand-sub">Real-Time Multiplayer Retro Suite</p>
+            <p class="brand-sub">Multiplayer Motorsport &amp; Combat Suite</p>
           </div>
         </div>
         <div class="topbar-controls">
@@ -74,12 +117,12 @@ export function renderHomeView(container: HTMLElement, state: HomeViewState, cb:
 
       <section class="hero-banner">
         <div class="hero-copy">
-          <span class="hero-kicker">P2P Friend Mode · Zero Server Setup</span>
-          <h2 class="hero-title">Race, Dogfight &amp; Throw Heavyweight Hands</h2>
+          <span class="hero-kicker">P2P Friend Mode · Mobile Ready</span>
+          <h2 class="hero-title">Race, Dogfight &amp; Step Into the Cage</h2>
           <p class="hero-desc">
             Create a private room, share a 6-character code or invite link, and jump straight into
-            live drift racing, missile-lock jet battles, or retro boxing/MMA showdowns — or warm up
-            solo against AI bots anytime.
+            realistic circuit racing, tactical fighter-jet combat, or heavyweight boxing/MMA with
+            kicks, dives, and 1-2 combos.
           </p>
         </div>
         <div class="hero-identity">
@@ -94,9 +137,9 @@ export function renderHomeView(container: HTMLElement, state: HomeViewState, cb:
               value="${esc(state.playerName)}"
             />
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; font-size:0.75rem; color:var(--text-muted);">
-            <span class="tag-chip">WASD / ARROWS</span>
-            <span class="tag-chip">J / K / L ACTIONS</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; font-size:0.75rem; color:var(--text-muted);">
+            <span class="tag-chip">WASD / TOUCH</span>
+            <span class="tag-chip">J/K/L + U/I/O</span>
             <span class="tag-chip">SPACE BOOST</span>
           </div>
         </div>

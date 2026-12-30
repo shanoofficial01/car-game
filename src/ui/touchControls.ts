@@ -5,59 +5,148 @@ import type { ControlInput, GameModeId } from '../types/shared';
 export class TouchControls {
   private el: HTMLElement;
   private input: InputManager;
+  private activePointers = new Map<number, { key: keyof ControlInput; btn: HTMLElement }>();
+  private keyCounts = new Map<keyof ControlInput, number>();
+  private boundClear = () => this.releaseAll();
 
   constructor(parent: HTMLElement, input: InputManager) {
     this.input = input;
     this.el = document.createElement('div');
     this.el.className = 'touch-layer hidden';
     parent.appendChild(this.el);
+    window.addEventListener('blur', this.boundClear);
+    document.addEventListener('visibilitychange', this.boundClear);
+  }
+
+  private pressKey(pointerId: number, key: keyof ControlInput, btn: HTMLElement): void {
+    const prev = this.activePointers.get(pointerId);
+    if (prev && prev.key === key) return;
+    if (prev) this.releasePointer(pointerId);
+
+    this.activePointers.set(pointerId, { key, btn });
+    btn.classList.add('pressed');
+    const count = (this.keyCounts.get(key) || 0) + 1;
+    this.keyCounts.set(key, count);
+    this.input.setTouchButton(key, true);
+  }
+
+  private releasePointer(pointerId: number): void {
+    const entry = this.activePointers.get(pointerId);
+    if (!entry) return;
+    this.activePointers.delete(pointerId);
+    entry.btn.classList.remove('pressed');
+    const next = Math.max(0, (this.keyCounts.get(entry.key) || 1) - 1);
+    this.keyCounts.set(entry.key, next);
+    if (next === 0) {
+      this.input.setTouchButton(entry.key, false);
+    }
+  }
+
+  private releaseAll(): void {
+    for (const [, entry] of this.activePointers) {
+      entry.btn.classList.remove('pressed');
+    }
+    this.activePointers.clear();
+    this.keyCounts.clear();
+    this.input.clearTouch();
   }
 
   public configure(mode: GameModeId, visible: boolean): void {
+    this.releaseAll();
     const labels = getModeMeta(mode).touchLabels;
     this.el.classList.toggle('hidden', !visible);
-    this.el.innerHTML = `
-      <div class="touch-cluster">
-        <div class="touch-dpad">
-          <div></div>
-          <button class="touch-btn" data-key="up" type="button">${mode === 'car-race' ? 'GAS' : '▲'}</button>
-          <div></div>
-          <button class="touch-btn" data-key="left" type="button">◀</button>
-          <button class="touch-btn" data-key="down" type="button">${mode === 'ufc-fight' ? 'SLIP' : '▼'}</button>
-          <button class="touch-btn" data-key="right" type="button">▶</button>
-        </div>
-      </div>
-      <div class="touch-cluster">
-        <div class="touch-action-grid">
-          <button class="touch-btn action fire" data-key="action1" type="button">${labels.action1}</button>
-          <button class="touch-btn action fire" data-key="action2" type="button">${labels.action2}</button>
-          <button class="touch-btn action" data-key="action3" type="button">${labels.action3}</button>
-          <button class="touch-btn action boost" data-key="boost" type="button">${labels.boost}</button>
-        </div>
-      </div>
-    `;
 
+    if (mode === 'ufc-fight') {
+      this.el.innerHTML = `
+        <div class="touch-cluster touch-left-fight">
+          <div class="touch-fight-move">
+            <button class="touch-btn touch-dir" data-key="left" type="button" aria-label="Move Left">◀</button>
+            <button class="touch-btn touch-dir" data-key="right" type="button" aria-label="Move Right">▶</button>
+          </div>
+          <div class="touch-fight-def">
+            <button class="touch-btn touch-def" data-key="action3" type="button">${labels.action3}</button>
+            <button class="touch-btn touch-def boost" data-key="boost" type="button">${labels.boost}</button>
+          </div>
+        </div>
+        <div class="touch-cluster">
+          <div class="touch-fight-grid">
+            <button class="touch-btn action fire" data-key="action1" type="button">${labels.action1}</button>
+            <button class="touch-btn action fire" data-key="action2" type="button">${labels.action2}</button>
+            <button class="touch-btn action combo" data-key="action5" type="button">${labels.action5 || '2× HIT'}</button>
+            <button class="touch-btn action kick" data-key="action4" type="button">${labels.action4 || 'KICK'}</button>
+            <button class="touch-btn action dive" data-key="action6" type="button">${labels.action6 || 'DIVE'}</button>
+          </div>
+        </div>
+      `;
+    } else if (mode === 'car-race') {
+      this.el.innerHTML = `
+        <div class="touch-cluster">
+          <div class="touch-steer-pad">
+            <button class="touch-btn touch-steer" data-key="left" type="button" aria-label="Steer Left">◀</button>
+            <button class="touch-btn touch-steer" data-key="right" type="button" aria-label="Steer Right">▶</button>
+          </div>
+        </div>
+        <div class="touch-cluster">
+          <div class="touch-action-grid">
+            <button class="touch-btn action boost" data-key="boost" type="button">${labels.boost}</button>
+            <button class="touch-btn action gas" data-key="up" type="button">GAS</button>
+            <button class="touch-btn action" data-key="action2" type="button">${labels.action2}</button>
+            <button class="touch-btn action" data-key="down" type="button">${labels.action3}</button>
+          </div>
+        </div>
+      `;
+    } else {
+      this.el.innerHTML = `
+        <div class="touch-cluster">
+          <div class="touch-dpad">
+            <div></div>
+            <button class="touch-btn" data-key="up" type="button" aria-label="Throttle">▲</button>
+            <div></div>
+            <button class="touch-btn" data-key="left" type="button" aria-label="Turn Left">◀</button>
+            <button class="touch-btn" data-key="down" type="button" aria-label="Airbrake">▼</button>
+            <button class="touch-btn" data-key="right" type="button" aria-label="Turn Right">▶</button>
+          </div>
+        </div>
+        <div class="touch-cluster">
+          <div class="touch-action-grid">
+            <button class="touch-btn action fire" data-key="action1" type="button">${labels.action1}</button>
+            <button class="touch-btn action fire" data-key="action2" type="button">${labels.action2}</button>
+            <button class="touch-btn action" data-key="action3" type="button">${labels.action3}</button>
+            <button class="touch-btn action boost" data-key="boost" type="button">${labels.boost}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // Multi-touch pointer bindings with smooth thumb-slide support between directional buttons
     this.el.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((btn) => {
       const key = btn.getAttribute('data-key') as keyof ControlInput;
-      const press = (e: Event) => {
+      btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        btn.classList.add('pressed');
-        this.input.setTouchButton(key, true);
-      };
-      const release = (e: Event) => {
+        btn.setPointerCapture?.(e.pointerId);
+        this.pressKey(e.pointerId, key, btn);
+      });
+      btn.addEventListener('pointermove', (e) => {
+        if (!this.activePointers.has(e.pointerId)) return;
+        const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-key]') as HTMLElement | null;
+        if (target && this.el.contains(target)) {
+          const nextKey = target.getAttribute('data-key') as keyof ControlInput;
+          if (nextKey) this.pressKey(e.pointerId, nextKey, target);
+        }
+      });
+      btn.addEventListener('pointerup', (e) => {
         e.preventDefault();
-        btn.classList.remove('pressed');
-        this.input.setTouchButton(key, false);
-      };
-      btn.addEventListener('pointerdown', press);
-      btn.addEventListener('pointerup', release);
-      btn.addEventListener('pointercancel', release);
-      btn.addEventListener('pointerleave', release);
+        this.releasePointer(e.pointerId);
+      });
+      btn.addEventListener('pointercancel', (e) => {
+        e.preventDefault();
+        this.releasePointer(e.pointerId);
+      });
     });
   }
 
   public setVisible(visible: boolean): void {
     this.el.classList.toggle('hidden', !visible);
-    if (!visible) this.input.clearTouch();
+    if (!visible) this.releaseAll();
   }
 }

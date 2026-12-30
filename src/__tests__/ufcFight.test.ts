@@ -123,4 +123,67 @@ describe('UFC-Style Retro Fight', () => {
     expect(result?.title).toContain('DECISION');
     expect(result?.scorecard?.p1Total).toBeGreaterThan(result!.scorecard!.p2Total);
   });
+
+  it('kick lands at extended reach (> punch reach) with heavy damage and pushback', () => {
+    const engine = makeFight();
+    const [f1, f2] = engine.getFightersForTest();
+    const tysonReach = getFighterSpec('tyson').reach;
+    f1.x = -60;
+    f2.x = -60 + tysonReach + 24; // Outside punch reach, inside kick reach (+36)
+    const startX = f2.x;
+
+    engine.setInput('p1', { ...createEmptyInput(), action4: true });
+    for (let i = 0; i < 24; i++) {
+      engine.step(1 / 60);
+      engine.setInput('p1', createEmptyInput());
+    }
+    expect(f2.hp).toBeLessThan(f2.maxHp - 12);
+    expect(f2.x).toBeGreaterThan(startX);
+  });
+
+  it('double punch connects twice sequentially for greater total damage than a single jab', () => {
+    const engine = makeFight();
+    const [f1, f2] = engine.getFightersForTest();
+    const jabDmg = getFighterSpec('tyson').lightDmg;
+    f1.x = -38;
+    f2.x = 38;
+
+    engine.setInput('p1', { ...createEmptyInput(), action5: true });
+    for (let i = 0; i < 40; i++) {
+      engine.step(1 / 60);
+      engine.setInput('p1', createEmptyInput());
+      // Keep opponent in range after hit 1 pushback
+      if (f2.x - f1.x > 88) f2.x = f1.x + 76;
+    }
+    expect(f2.maxHp - f2.hp).toBeGreaterThan(jabDmg * 2);
+  });
+
+  it('forward dive lunges with i-frames and deals impact damage, backward dive retreats safely', () => {
+    const engine = makeFight();
+    const [f1, f2] = engine.getFightersForTest();
+    f1.x = -85;
+    f2.x = 55;
+
+    engine.setInput('p1', { ...createEmptyInput(), action6: true, right: true });
+    engine.step(1 / 60);
+    expect(f1.iFrameTimer).toBeGreaterThan(0);
+
+    for (let i = 0; i < 28; i++) {
+      engine.step(1 / 60);
+      engine.setInput('p1', createEmptyInput());
+    }
+    expect(f1.x).toBeGreaterThan(-60);
+    expect(f2.hp).toBeLessThan(f2.maxHp);
+
+    // Backward evasive dive
+    const engine2 = makeFight();
+    const [b1] = engine2.getFightersForTest();
+    b1.x = 0;
+    engine2.setInput('p1', { ...createEmptyInput(), action6: true, left: true });
+    for (let i = 0; i < 22; i++) {
+      engine2.step(1 / 60);
+      engine2.setInput('p1', createEmptyInput());
+    }
+    expect(b1.x).toBeLessThan(-60);
+  });
 });

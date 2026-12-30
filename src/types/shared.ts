@@ -48,6 +48,12 @@ export interface ControlInput {
   action2: boolean;
   /** Tertiary action: Brake (car) / Barrel Roll Shield (jet) / Block & Parry (fight) */
   action3: boolean;
+  /** Fourth action: Roundhouse Kick (fight) */
+  action4: boolean;
+  /** Fifth action: Double Punch 1-2 Combo (fight) */
+  action5: boolean;
+  /** Sixth action: Dive / Flying Lunge (fight) */
+  action6: boolean;
   /** Boost / Dodge action: Spacebar */
   boost: boolean;
 }
@@ -61,6 +67,9 @@ export function createEmptyInput(): ControlInput {
     action1: false,
     action2: false,
     action3: false,
+    action4: false,
+    action5: false,
+    action6: false,
     boost: false,
   };
 }

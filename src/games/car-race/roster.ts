@@ -83,12 +83,12 @@ export const CAR_ROSTER: CarSpec[] = [
 ];
 
 export const CAR_LIVERIES = [
-  ['#ff5d2a', '#ffe08a'],
-  ['#00c2ff', '#f3f6ff'],
-  ['#ffb703', '#1d263b'],
-  ['#10f5a0', '#0b1623'],
-  ['#ff3b6b', '#ffd1dc'],
-  ['#60a5fa', '#e0f2fe'],
+  ['#b91c1c', '#f8fafc'], // Renaissance Red Pearl
+  ['#d8dee9', '#1d4ed8'], // Alpine Silver / Motorsport Blue
+  ['#d99b0a', '#111827'], // Giallo Orion Metallic
+  ['#0f5132', '#e2e8f0'], // British Racing Emerald
+  ['#1e293b', '#e11d48'], // Obsidian Slate / Crimson
+  ['#334155', '#93c5fd'], // Gunmetal Titanium
 ];
 
 export function getCarSpec(id: string): CarSpec {

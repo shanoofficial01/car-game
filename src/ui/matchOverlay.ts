@@ -19,7 +19,7 @@ export function buildMatchShellHtml(
         <div class="match-pill">
           <span style="color:${meta.accentColor};">●</span>
           <span>${meta.shortTitle}</span>
-          <span style="color:var(--text-dim);">/</span>
+          <span class="match-sep" style="color:var(--text-dim);">/</span>
           <span id="hud-track-label" style="color:var(--text-muted);">${trackLabel}</span>
           ${!isSolo && roomCode ? `<span class="badge host" style="margin-left:4px;">${roomCode}</span>` : ''}
         </div>

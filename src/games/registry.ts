@@ -27,6 +27,9 @@ export interface GameModeMeta {
     action2: string;
     action3: string;
     boost: string;
+    action4?: string;
+    action5?: string;
+    action6?: string;
   };
 }
 
@@ -82,27 +85,33 @@ export const GAME_MODES: GameModeMeta[] = [
   },
   {
     id: 'ufc-fight',
-    title: 'UFC RETRO FIGHT',
-    shortTitle: 'UFC FIGHT',
-    subtitle: 'Heavyweight 1v1 showdown: Tyson pressure brawler vs Ali counter-puncher with parries & KOs.',
+    title: 'UFC / BOXING FIGHT',
+    shortTitle: 'FIGHT',
+    subtitle: 'Heavyweight 1v1 combat: Tyson pressure brawler vs Ali counter-puncher with kicks, dives, 1-2 combos & parries.',
     accentColor: '#ffb703',
-    tags: ['2 LEGENDS', '2 ARENAS', 'PARRY & KO'],
+    tags: ['KICK · DIVE', '2× COMBO', 'PARRY & KO'],
     rosterLabel: 'Select Fighter',
     trackLabel: 'Select Arena',
     roster: FIGHTER_ROSTER,
     tracks: FIGHT_ARENAS,
     controlsLegend: [
       { keys: 'A / D or ← / →', label: 'Footwork' },
-      { keys: 'J / Z', label: 'Light Strike / Jab' },
+      { keys: 'J / Z', label: 'Light Jab' },
       { keys: 'K / X', label: 'Heavy Hook / Uppercut' },
+      { keys: 'I / R', label: 'Double Punch (1-2)' },
+      { keys: 'U / Q', label: 'Roundhouse Kick' },
+      { keys: 'O / F', label: 'Dive / Flying Lunge' },
       { keys: 'L / C', label: 'Block (Tap = Parry)' },
-      { keys: 'Space / S', label: 'Dodge / Peek-a-Boo Slip' },
+      { keys: 'Space / S', label: 'Slip / Dodge' },
     ],
     touchLabels: {
       action1: 'JAB',
       action2: 'HEAVY',
       action3: 'PARRY',
       boost: 'SLIP',
+      action4: 'KICK',
+      action5: '2× HIT',
+      action6: 'DIVE',
     },
   },
 ];

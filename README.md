@@ -14,20 +14,20 @@ Browser-based, real-time multiplayer retro-arcade game suite built with **Vite**
    - **Biomes:** Sunset Archipelago, Storm Valley (lightning flashes), Orbital Canyon
    - **Mechanics:** High-speed sky rings, rapid autocannon, target-lock homing missiles with EMP slow/stun, evasive barrel-roll shield (breaks locks), ammo/boost/repair pickups, smoke trails on low HP, respawn recovery, and scrolling hit/kill-feed.
 
-3. **UFC-Style Retro Fight (`src/games/ufc-fight`)**
+3. **UFC / Boxing Fight (`src/games/ufc-fight`)**
    - **Fighters:** `IRON MIKE` (short-range pressure brawler, explosive hooks/uppercuts, peek-a-boo dodge) & `THE GREATEST` (long reach, snapping jabs, fluid footwork, lethal counter-punch bonus)
    - **Arenas:** Vegas Octagon & Midnight Boxing Ring
-   - **Mechanics:** 1v1 fighting (with live spectator & winner-stays tournament rotation for 3+ players), light/heavy strikes, block & timed parry, dodge i-frames, stamina & exhaustion, knockdowns, referee counts, KO/TKO bell, and Judges' Decision scorecards.
+   - **Mechanics:** 1v1 fighting (with live spectator & winner-stays tournament rotation for 3+ players), light/heavy strikes, **Double Punch (1-2 combo)**, **Roundhouse Kick**, **Dive / Flying Lunge**, block & timed parry, dodge i-frames, stamina & exhaustion, knockdowns, referee counts, KO/TKO bell, and Judges' Decision scorecards.
 
 ## Controls
 
-| Mode | Move / Steer | Action 1 (`J`/`Z`) | Action 2 (`K`/`X`/`Shift`) | Action 3 (`L`/`C`) | Boost / Dodge (`Space`) |
-| --- | --- | --- | --- | --- | --- |
-| **Car Race** | `WASD` / Arrows | Nitro | Drift (charges boost) | Brake / Reverse | Nitro Boost |
-| **Jet Race** | `WASD` / Arrows | Autocannon | Homing Missile | Barrel-Roll Shield | Afterburner |
-| **UFC Fight** | `A`/`D` or `←`/`→` | Light Strike / Jab | Heavy Hook / Uppercut | Block (tap = Parry) | Dodge / Slip (`S` too) |
+| Mode | Move / Steer | Action 1 (`J`/`Z`) | Action 2 (`K`/`X`/`Shift`) | Action 3 (`L`/`C`) | Boost / Dodge (`Space`) | Extra Combat Keys |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Car Race** | `WASD` / Arrows | Nitro | Drift (charges boost) | Brake / Reverse | Nitro Boost | — |
+| **Jet Race** | `WASD` / Arrows | Autocannon | Homing Missile | Barrel-Roll Shield | Afterburner | — |
+| **UFC Fight** | `A`/`D` or `←`/`→` | Light Jab | Heavy Hook / Uppercut | Block (tap = Parry) | Dodge / Slip (`S` too) | `U`/`Q` Kick · `I`/`R` Double Punch · `O`/`F` Dive |
 
-On-screen touch controls are automatically enabled on mobile/coarse-pointer screens and can be toggled from the top HUD bar at any time.
+Multi-touch on-screen controls (with thumb-slide steering and dedicated `KICK`, `2× HIT`, and `DIVE` buttons in UFC Fight) are automatically enabled on mobile/coarse-pointer screens and can be toggled from the top HUD bar at any time.
 
 ## Local Development
 
