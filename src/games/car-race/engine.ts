@@ -1,6 +1,7 @@
 import { Camera2D } from '../../engine/camera';
 import { FloatingTextManager, formatRaceTime, ordinalSuffix } from '../../engine/canvasUtils';
 import { ParticleSystem } from '../../engine/particles';
+import { getSettings } from '../../engine/settings';
 import { lerp, lerpAngle, reconcileScalar, SnapshotInterpolator } from '../../net/sync';
 import {
   type ControlInput,
@@ -12,6 +13,7 @@ import {
 import { projectPointToSpline, sampleSplineAtProgress } from '../spline';
 import type { GameModeEngine, ModeInitConfig } from '../types';
 import { renderCarRace, type SkidMark } from './renderer';
+import { CarRaceRenderer3D } from './renderer3d';
 import { CAR_LIVERIES, CAR_ROSTER, getCarSpec } from './roster';
 import { getCarTrack, type CarTrackDef } from './tracks';
 
@@ -106,9 +108,28 @@ export class CarRaceEngine implements GameModeEngine {
   private raceTime = 0;
   private result: MatchSummary | null = null;
   private finishHoldTimer = 0;
+  private renderer3d: CarRaceRenderer3D | null = null;
+  private shockwaveMap = new Map<string, boolean>();
+  private lastRenderTimeMs = 0;
+
+  public attachCanvas3D(canvas: HTMLCanvasElement | null): void {
+    this.renderer3d?.dispose();
+    this.renderer3d = null;
+    if (canvas) {
+      this.renderer3d = CarRaceRenderer3D.tryCreate(canvas, this.track);
+    }
+  }
+
+  public dispose(): void {
+    this.renderer3d?.dispose();
+    this.renderer3d = null;
+    this.shockwaveMap.clear();
+  }
 
   public init(config: ModeInitConfig): void {
     this.track = getCarTrack(config.trackId);
+    this.shockwaveMap.clear();
+    this.lastRenderTimeMs = 0;
     this.isHost = config.isHost;
     this.localPlayerId = config.localPlayerId;
     this.lapsTotal = Math.max(1, Math.min(5, config.settings.laps || 3));
@@ -285,26 +306,46 @@ export class CarRaceEngine implements GameModeEngine {
     }
     car.slipstream += (slipTarget - car.slipstream) * Math.min(1, dt * 4);
 
-    // Drift & Nitro
+    // Drift & Nitro (with Asphalt Shockwave Nitro when activated >= 80% meter)
+    const settings = getSettings();
+    const isLocalHuman = car.id === this.localPlayerId && !car.isBot;
+    const accelPressed = input.up || (isLocalHuman && settings.autoAccelerate && !input.down && !input.action3);
+
     const wantsDrift = input.action2 || (Math.abs(steer) > 0 && Math.abs(latVel) > 65);
     car.drifting = wantsDrift && fwdVel > 155;
     const wantsBoost = (input.boost || input.action1) && car.boostMeter > 2;
     const wasBoosting = car.boosting;
-    car.boosting = wantsBoost && !car.finished && (input.up || fwdVel > 100);
+    car.boosting = wantsBoost && !car.finished && (accelPressed || fwdVel > 100);
 
-    if (car.boosting && !wasBoosting && this.isHost) {
-      this.pendingEvents.push({ type: 'sfx', sfx: 'nitro', targetId: car.id });
+    if (car.boosting && !wasBoosting) {
+      const triggeredShockwave = car.boostMeter >= 80;
+      this.shockwaveMap.set(car.id, triggeredShockwave);
+      if (this.isHost) {
+        this.pendingEvents.push({ type: 'sfx', sfx: 'nitro', targetId: car.id });
+        if (triggeredShockwave && !car.isBot) {
+          this.pendingEvents.push({
+            type: 'callout',
+            text: 'SHOCKWAVE!',
+            x: car.x,
+            y: car.y - 44,
+            color: '#e879f9',
+          });
+        }
+      }
+    } else if (!car.boosting) {
+      this.shockwaveMap.set(car.id, false);
     }
 
+    const isShockwave = Boolean(this.shockwaveMap.get(car.id));
     if (car.boosting) {
-      car.boostMeter = Math.max(0, car.boostMeter - dt * 34);
+      car.boostMeter = Math.max(0, car.boostMeter - dt * (isShockwave ? 38 : 34));
     }
 
-    const boostMult = car.boosting ? spec.nitroMultiplier : 1.0;
+    const boostMult = car.boosting ? spec.nitroMultiplier * (isShockwave ? 1.12 : 1.0) : 1.0;
     const slipMult = 1 + car.slipstream * 0.12;
     const topSpeed = spec.maxSpeed * maxSpeedMult * boostMult * slipMult;
 
-    if (input.up) {
+    if (accelPressed) {
       fwdVel += spec.accel * boostMult * dt;
     } else if (input.down || input.action3) {
       if (fwdVel > 20) fwdVel -= 620 * dt;
@@ -320,11 +361,12 @@ export class CarRaceEngine implements GameModeEngine {
 
     fwdVel = Math.max(-180, Math.min(topSpeed, fwdVel));
 
-    // Steering angular velocity
+    // Steering angular velocity (scaled by user steerSensitivity for local player)
     const speedFactor = Math.min(1, Math.abs(fwdVel) / 180);
     const reverseSign = fwdVel >= -5 ? 1 : -1;
     const driftTurnBonus = car.drifting ? 1.24 : 1.0;
-    car.angle += steer * spec.turnRate * speedFactor * driftTurnBonus * reverseSign * dt;
+    const sens = isLocalHuman ? settings.steerSensitivity : 1.0;
+    car.angle += steer * sens * spec.turnRate * speedFactor * driftTurnBonus * reverseSign * dt;
 
     // Lateral grip damping (lower when drifting -> juicy sideways slide)
     const activeGrip = (car.drifting ? spec.driftGrip : spec.grip) * this.track.gripMultiplier;
@@ -414,16 +456,16 @@ export class CarRaceEngine implements GameModeEngine {
       }
     }
 
-    // Soft outer guard barrier so cars stay playable
+    // Soft outer guard barrier aligned with visual 3D Armco wall
     const postProj = projectPointToSpline(this.track.spline, car.x, car.y);
-    const barrierDist = this.track.roadHalfWidth + 68;
+    const barrierDist = this.track.roadHalfWidth + 24;
     if (Math.abs(postProj.lateralOffset) > barrierDist) {
       const sign = Math.sign(postProj.lateralOffset);
       car.x = postProj.closest.x + postProj.normal.x * sign * barrierDist;
       car.y = postProj.closest.y + postProj.normal.y * sign * barrierDist;
-      car.vx *= 0.72;
-      car.vy *= 0.72;
-      car.speed *= 0.72;
+      car.vx *= 0.82;
+      car.vy *= 0.82;
+      car.speed *= 0.82;
       if (this.isHost) {
         this.particles.burst(car.x, car.y, 4, '#ffb703', 60, 140, 'spark', 3, 0.2);
       }
@@ -749,20 +791,43 @@ export class CarRaceEngine implements GameModeEngine {
     localPlayerId: string,
     hudStateOut: HudSnapshot
   ): void {
-    renderCarRace({
-      ctx,
-      width,
-      height,
-      track: this.track,
-      cars: this.cars,
-      localCarId: localPlayerId,
-      camera: this.camera,
-      skids: this.skids,
-      particles: this.particles,
-      callouts: this.callouts,
-      lapsTotal: this.lapsTotal,
-      raceTime: this.raceTime,
-    });
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : 0;
+    const dt = this.lastRenderTimeMs > 0 ? Math.min(0.05, Math.max(0.001, (nowMs - this.lastRenderTimeMs) / 1000)) : 1 / 60;
+    this.lastRenderTimeMs = nowMs;
+
+    if (this.renderer3d) {
+      const shakeOff = this.camera.getShakeOffset();
+      const shakeMag = Math.min(1, Math.hypot(shakeOff.x, shakeOff.y) / 12);
+      this.renderer3d.render({
+        ctx2d: ctx,
+        width,
+        height,
+        track: this.track,
+        cars: this.cars,
+        localCarId: localPlayerId,
+        lapsTotal: this.lapsTotal,
+        raceTime: this.raceTime,
+        callouts: this.callouts,
+        shakeAmount: shakeMag,
+        dt,
+        shockwaveMap: this.shockwaveMap,
+      });
+    } else {
+      renderCarRace({
+        ctx,
+        width,
+        height,
+        track: this.track,
+        cars: this.cars,
+        localCarId: localPlayerId,
+        camera: this.camera,
+        skids: this.skids,
+        particles: this.particles,
+        callouts: this.callouts,
+        lapsTotal: this.lapsTotal,
+        raceTime: this.raceTime,
+      });
+    }
 
     const localCar = this.cars.find((c) => c.id === localPlayerId) || this.cars[0];
     hudStateOut.mode = 'car-race';

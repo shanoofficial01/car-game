@@ -8,11 +8,14 @@ export function buildMatchShellHtml(
   touchOn: boolean,
   crtOn: boolean,
   isSolo: boolean,
+  camLabel: string,
   roomCode?: string
 ): string {
   const meta = getModeMeta(mode);
+  const showCam = mode !== 'ufc-fight';
   return `
     <div class="match-shell">
+      <canvas id="game-canvas-3d" style="display:${showCam ? 'block' : 'none'};"></canvas>
       <canvas id="game-canvas"></canvas>
 
       <div class="match-topbar">
@@ -24,8 +27,10 @@ export function buildMatchShellHtml(
           ${!isSolo && roomCode ? `<span class="badge host" style="margin-left:4px;">${roomCode}</span>` : ''}
         </div>
         <div class="match-tools">
+          ${showCam ? `<button id="match-cam-btn" class="tool-btn" type="button">CAM ${camLabel}</button>` : ''}
+          <button id="match-settings-btn" class="tool-btn" type="button" aria-label="Settings">⚙</button>
           <button id="match-controls-btn" class="tool-btn" type="button">? Keys</button>
-          <button id="match-touch-btn" class="tool-btn ${touchOn ? 'active' : ''}" type="button">Touch</button>
+          <button id="match-touch-btn" class="tool-btn ${touchOn ? 'active' : ''}" type="button">${touchOn ? 'Touch On' : 'Touch'}</button>
           <button id="match-crt-btn" class="tool-btn ${crtOn ? 'active' : ''}" type="button">CRT</button>
           <button id="match-mute-btn" class="tool-btn" type="button">${muted ? 'SFX Off' : 'SFX On'}</button>
           <button id="match-leave-btn" class="tool-btn" type="button">${isSolo ? 'Exit' : 'Leave'}</button>

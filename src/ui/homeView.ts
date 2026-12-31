@@ -7,6 +7,7 @@ export interface HomeViewCallbacks {
   onCreateRoom: (mode: GameModeId, transport: TransportKind, wsUrl: string) => void;
   onJoinRoom: (code: string, transport: TransportKind, wsUrl: string) => void;
   onToggleMute: () => void;
+  onOpenSettings: () => void;
 }
 
 export interface HomeViewState {
@@ -109,6 +110,7 @@ export function renderHomeView(container: HTMLElement, state: HomeViewState, cb:
           </div>
         </div>
         <div class="topbar-controls">
+          <button id="home-settings-btn" class="btn btn-ghost btn-sm" type="button">⚙ Settings</button>
           <button id="home-mute-btn" class="btn btn-ghost btn-sm" type="button">
             ${state.muted ? 'SFX: OFF' : 'SFX: ON'}
           </button>
@@ -264,6 +266,7 @@ export function renderHomeView(container: HTMLElement, state: HomeViewState, cb:
     wsUrlWrap.style.display = transportSelect.value === 'websocket' ? 'flex' : 'none';
   });
 
+  container.querySelector('#home-settings-btn')?.addEventListener('click', () => cb.onOpenSettings());
   container.querySelector('#home-mute-btn')?.addEventListener('click', () => cb.onToggleMute());
 
   container.querySelectorAll('[data-solo-mode]').forEach((btn) => {

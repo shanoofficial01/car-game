@@ -12,6 +12,13 @@ import {
   RoomManager,
 } from './net/roomManager';
 import {
+  cameraModeLabel,
+  cycleCameraMode,
+  getSettings,
+  subscribeSettings,
+  updateSettings,
+} from './engine/settings';
+import {
   type GameEvent,
   type GameModeId,
   type HudSnapshot,
@@ -26,6 +33,7 @@ import {
   renderHostDisconnectedModalHtml,
   renderResultModalHtml,
 } from './ui/matchOverlay';
+import { openSettingsModal } from './ui/settingsModal';
 import { TouchControls } from './ui/touchControls';
 
 const NAME_STORAGE_KEY = 'turbo-arcade-callsign';
@@ -99,6 +107,22 @@ class TurboArcadeApp {
     }
     const wsParam = params.get('ws');
     if (wsParam) this.wsUrl = wsParam;
+
+    const initialSettings = getSettings();
+    this.crtEnabled = initialSettings.crtFilter;
+    sound.setVolume(initialSettings.sfxVolume);
+
+    subscribeSettings((s) => {
+      sound.setVolume(s.sfxVolume);
+      this.crtEnabled = s.crtFilter;
+      const crtBtn = this.root.querySelector('#match-crt-btn');
+      crtBtn?.classList.toggle('active', this.crtEnabled);
+      const camBtn = this.root.querySelector('#match-cam-btn');
+      if (camBtn) camBtn.textContent = `CAM ${cameraModeLabel(s.cameraMode)}`;
+      if (this.screen === 'match' && this.touchControls) {
+        this.touchControls.configure(this.activeMode, this.touchEnabled);
+      }
+    });
 
     this.input.attach();
 
@@ -205,6 +229,11 @@ class TurboArcadeApp {
           sound.toggleMute();
           sound.playUiClick();
           this.renderHome();
+        },
+        onOpenSettings: () => {
+          sound.unlock();
+          sound.playUiClick();
+          openSettingsModal(this.root);
         },
         onStartSolo: (mode) => {
           sound.unlock();
@@ -424,8 +453,14 @@ class TurboArcadeApp {
       this.touchEnabled,
       this.crtEnabled,
       this.isSolo,
+      cameraModeLabel(getSettings().cameraMode),
       this.room.getState().roomCode
     );
+
+    const canvas3d = this.root.querySelector('#game-canvas-3d') as HTMLCanvasElement | null;
+    if (canvas3d && mode !== 'ufc-fight' && engine.attachCanvas3D) {
+      engine.attachCanvas3D(canvas3d);
+    }
 
     const canvas = this.root.querySelector('#game-canvas') as HTMLCanvasElement;
     this.activeCanvas = canvas;
@@ -437,6 +472,14 @@ class TurboArcadeApp {
     this.touchControls.configure(mode, this.touchEnabled);
 
     const controlsPopover = this.root.querySelector('#controls-popover') as HTMLElement;
+    this.root.querySelector('#match-cam-btn')?.addEventListener('click', () => {
+      sound.playUiClick();
+      cycleCameraMode();
+    });
+    this.root.querySelector('#match-settings-btn')?.addEventListener('click', () => {
+      sound.playUiClick();
+      openSettingsModal(shell);
+    });
     this.root.querySelector('#match-controls-btn')?.addEventListener('click', () => {
       controlsPopover.style.display = controlsPopover.style.display === 'none' ? 'block' : 'none';
     });
@@ -453,8 +496,9 @@ class TurboArcadeApp {
       });
     }
     this.root.querySelector('#match-crt-btn')?.addEventListener('click', (e) => {
-      this.crtEnabled = !this.crtEnabled;
-      (e.target as HTMLElement).classList.toggle('active', this.crtEnabled);
+      const next = !this.crtEnabled;
+      updateSettings({ crtFilter: next });
+      (e.target as HTMLElement).classList.toggle('active', next);
     });
     this.root.querySelector('#match-mute-btn')?.addEventListener('click', (e) => {
       sound.unlock();
@@ -480,6 +524,7 @@ class TurboArcadeApp {
     this.loop.stop();
     sound.stopEngine();
     this.input.setGameplayActive(false);
+    this.activeEngine?.dispose?.();
     this.activeEngine = null;
     this.activeCanvas = null;
     this.touchControls = null;

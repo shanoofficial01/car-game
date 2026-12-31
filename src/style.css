@@ -951,10 +951,23 @@ button:disabled {
   -webkit-user-select: none;
 }
 
-#game-canvas {
+#game-canvas-3d {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+  z-index: 1;
+  touch-action: none;
+}
+
+#game-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 2;
   touch-action: none;
 }
 
@@ -1459,28 +1472,34 @@ button:disabled {
     flex-wrap: nowrap;
   }
 
-  .match-tools {
-    flex-wrap: nowrap;
-    gap: 4px;
+  .match-pill {
+    padding: 4px 6px;
+    font-size: 0.58rem;
+    gap: 5px;
+    white-space: nowrap;
   }
 
-  .match-pill {
-    padding: 4px 7px;
-    font-size: 0.62rem;
-    white-space: nowrap;
+  .match-tools {
+    flex-wrap: nowrap;
+    gap: 3px;
   }
 
   .match-sep,
   #hud-track-label,
-  #match-crt-btn {
+  #match-crt-btn,
+  #match-controls-btn {
     display: none;
   }
 
   .tool-btn {
-    padding: 5px 6px;
-    font-size: 0.58rem;
-    min-height: 30px;
+    padding: 4px 5px;
+    font-size: 0.56rem;
+    min-height: 28px;
     white-space: nowrap;
+  }
+
+  #match-settings-btn {
+    min-width: 26px;
   }
 
   .modal-card {
@@ -1565,3 +1584,108 @@ button:disabled {
     height: 38px;
   }
 }
+
+/* ==================== SETTINGS MODAL & JOYSTICK ==================== */
+
+.settings-card {
+  width: min(500px, 100%);
+}
+
+.settings-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: rgba(9, 13, 22, 0.56);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+}
+
+.seg-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.seg-btn {
+  flex: 1;
+  min-width: 90px;
+  padding: 9px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line-subtle);
+  background: #0d1424;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: all 0.12s ease;
+}
+
+.seg-btn.active {
+  background: #1a2a47;
+  border-color: var(--accent-cyan);
+  color: #f3f6ff;
+  box-shadow: inset 0 -2px 0 var(--accent-cyan);
+}
+
+.range-input {
+  width: 100%;
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
+}
+
+.touch-span-2 {
+  grid-column: span 2;
+}
+
+.touch-joy-base {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  background: radial-gradient(circle, rgba(22, 30, 46, 0.62) 0%, rgba(9, 13, 22, 0.78) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.45), 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.touch-joy-knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #7dd3fc 0%, #0284c7 65%, #0f172a 100%);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  transition: transform 0.04s linear;
+}
+
+@media (max-width: 640px) {
+  .touch-joy-base {
+    width: 96px;
+    height: 96px;
+  }
+
+  .touch-joy-knob {
+    width: 42px;
+    height: 42px;
+  }
+
+  #match-cam-btn {
+    padding: 5px 6px;
+    font-size: 0.56rem;
+  }
+}
+

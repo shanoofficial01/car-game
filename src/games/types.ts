@@ -36,4 +36,6 @@ export interface GameModeEngine {
   ): void;
   getMatchResult(): MatchSummary | null;
   getCountdownValue(): number;
+  attachCanvas3D?(canvas: HTMLCanvasElement | null): void;
+  dispose?(): void;
 }

@@ -8,6 +8,7 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private muted = false;
+  private volume = 0.85;
   private engineOsc: OscillatorNode | null = null;
   private engineGain: GainNode | null = null;
   private engineFilter: BiquadFilterNode | null = null;
@@ -73,6 +74,17 @@ class SoundEngine {
     return this.muted;
   }
 
+  public setVolume(v: number): void {
+    this.volume = Math.max(0, Math.min(1, v));
+    if (this.volume <= 0.001) {
+      this.stopEngine();
+    }
+  }
+
+  public getVolume(): number {
+    return this.volume;
+  }
+
   private tone(
     type: OscillatorType,
     freqStart: number,
@@ -82,7 +94,8 @@ class SoundEngine {
     delay = 0
   ): void {
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || this.volume <= 0.001) return;
+    const scaledVol = volume * this.volume;
     const now = ctx.currentTime + delay;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -90,7 +103,7 @@ class SoundEngine {
     osc.frequency.setValueAtTime(Math.max(20, freqStart), now);
     osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + Math.min(0.015, duration * 0.2));
+    gain.gain.linearRampToValueAtTime(scaledVol, now + Math.min(0.015, duration * 0.2));
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -100,7 +113,7 @@ class SoundEngine {
 
   private noise(duration: number, freq: number, q: number, volume = 0.12, type: BiquadFilterType = 'bandpass'): void {
     const ctx = this.ensureContext();
-    if (!ctx || !this.noiseBuffer) return;
+    if (!ctx || !this.noiseBuffer || this.volume <= 0.001) return;
     const now = ctx.currentTime;
     const src = ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
@@ -109,7 +122,7 @@ class SoundEngine {
     filter.frequency.setValueAtTime(freq, now);
     filter.Q.setValueAtTime(q, now);
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(volume, now);
+    gain.gain.setValueAtTime(volume * this.volume, now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     src.connect(filter);
     filter.connect(gain);
@@ -221,7 +234,7 @@ class SoundEngine {
   }
 
   public updateEngineHum(active: boolean, speedRatio: number, isJet = false): void {
-    if (!active || this.muted) {
+    if (!active || this.muted || this.volume <= 0.001) {
       this.stopEngine();
       return;
     }
@@ -251,7 +264,8 @@ class SoundEngine {
     this.engineOsc.type = isJet ? 'triangle' : 'sawtooth';
     this.engineOsc.frequency.setTargetAtTime(baseFreq, now, 0.05);
     this.engineFilter.frequency.setTargetAtTime(isJet ? 480 + r * 920 : 190 + r * 540, now, 0.05);
-    this.engineGain.gain.setTargetAtTime(isJet ? 0.022 + r * 0.018 : 0.018 + r * 0.022, now, 0.06);
+    const targetGain = (isJet ? 0.022 + r * 0.018 : 0.018 + r * 0.022) * this.volume;
+    this.engineGain.gain.setTargetAtTime(targetGain, now, 0.06);
   }
 
   public stopEngine(): void {

@@ -1,6 +1,7 @@
 import { Camera2D } from '../../engine/camera';
 import { FloatingTextManager, formatRaceTime, ordinalSuffix } from '../../engine/canvasUtils';
 import { ParticleSystem } from '../../engine/particles';
+import { getSettings } from '../../engine/settings';
 import { lerp, lerpAngle, reconcileScalar, SnapshotInterpolator } from '../../net/sync';
 import {
   type ControlInput,
@@ -12,6 +13,7 @@ import {
 import { projectPointToSpline, sampleSplineAtProgress } from '../spline';
 import type { GameModeEngine, ModeInitConfig } from '../types';
 import { renderJetRace, type KillFeedItem } from './renderer';
+import { JetRaceRenderer3D } from './renderer3d';
 import { getJetSpec, JET_LIVERIES, JET_ROSTER } from './roster';
 import { getJetTrack, type JetTrackDef } from './tracks';
 
@@ -124,9 +126,25 @@ export class JetRaceEngine implements GameModeEngine {
   private lightningFlash = 0;
   private nextLightning = 5.5;
   private projCounter = 0;
+  private renderer3d: JetRaceRenderer3D | null = null;
+  private lastRenderTimeMs = 0;
+
+  public attachCanvas3D(canvas: HTMLCanvasElement | null): void {
+    this.renderer3d?.dispose();
+    this.renderer3d = null;
+    if (canvas) {
+      this.renderer3d = JetRaceRenderer3D.tryCreate(canvas, this.track, this.gateIndices);
+    }
+  }
+
+  public dispose(): void {
+    this.renderer3d?.dispose();
+    this.renderer3d = null;
+  }
 
   public init(config: ModeInitConfig): void {
     this.track = getJetTrack(config.trackId);
+    this.lastRenderTimeMs = 0;
     this.isHost = config.isHost;
     this.localPlayerId = config.localPlayerId;
     this.lapsTotal = Math.max(1, Math.min(5, config.settings.laps || 3));
@@ -447,7 +465,9 @@ export class JetRaceEngine implements GameModeEngine {
     const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     jet.bank += (turn - jet.bank) * Math.min(1, dt * 10);
     const turnPenalty = jet.stunTimer > 0 ? 0.55 : 1;
-    jet.angle += turn * spec.turnRate * turnPenalty * dt;
+    const isLocalHuman = jet.id === this.localPlayerId && !jet.isBot;
+    const sens = isLocalHuman ? getSettings().steerSensitivity : 1.0;
+    jet.angle += turn * sens * spec.turnRate * turnPenalty * dt;
 
     jet.boosting = input.boost && jet.boostMeter > 2 && jet.stunTimer <= 0;
     if (jet.boosting) {
@@ -889,24 +909,51 @@ export class JetRaceEngine implements GameModeEngine {
     localPlayerId: string,
     hudStateOut: HudSnapshot
   ): void {
-    renderJetRace({
-      ctx,
-      width,
-      height,
-      track: this.track,
-      jets: this.jets,
-      projectiles: this.projectiles,
-      pickups: this.pickups,
-      localJetId: localPlayerId,
-      camera: this.camera,
-      particles: this.particles,
-      callouts: this.callouts,
-      killFeed: this.killFeed,
-      lapsTotal: this.lapsTotal,
-      raceTime: this.raceTime,
-      lightningFlash: this.lightningFlash,
-      gateIndices: this.gateIndices,
-    });
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : 0;
+    const dt = this.lastRenderTimeMs > 0 ? Math.min(0.05, Math.max(0.001, (nowMs - this.lastRenderTimeMs) / 1000)) : 1 / 60;
+    this.lastRenderTimeMs = nowMs;
+
+    if (this.renderer3d) {
+      const shakeOff = this.camera.getShakeOffset();
+      const shakeMag = Math.min(1, Math.hypot(shakeOff.x, shakeOff.y) / 14);
+      this.renderer3d.render({
+        ctx2d: ctx,
+        width,
+        height,
+        track: this.track,
+        jets: this.jets,
+        projectiles: this.projectiles,
+        pickups: this.pickups,
+        localJetId: localPlayerId,
+        lapsTotal: this.lapsTotal,
+        raceTime: this.raceTime,
+        lightningFlash: this.lightningFlash,
+        gateIndices: this.gateIndices,
+        killFeed: this.killFeed,
+        callouts: this.callouts,
+        shakeAmount: shakeMag,
+        dt,
+      });
+    } else {
+      renderJetRace({
+        ctx,
+        width,
+        height,
+        track: this.track,
+        jets: this.jets,
+        projectiles: this.projectiles,
+        pickups: this.pickups,
+        localJetId: localPlayerId,
+        camera: this.camera,
+        particles: this.particles,
+        callouts: this.callouts,
+        killFeed: this.killFeed,
+        lapsTotal: this.lapsTotal,
+        raceTime: this.raceTime,
+        lightningFlash: this.lightningFlash,
+        gateIndices: this.gateIndices,
+      });
+    }
 
     const localJet = this.jets.find((j) => j.id === localPlayerId) || this.jets[0];
     hudStateOut.mode = 'jet-race';

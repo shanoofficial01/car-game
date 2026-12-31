@@ -6,6 +6,7 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: false,
     outDir: 'dist',
+    chunkSizeWarningLimit: 1100,
   },
   server: {
     port: 5173,
